@@ -18,6 +18,7 @@ export type SectionId =
   | 'about'
   | 'work'
   | 'projects'
+  | 'tools'
   | 'education'
   | 'ideas'
   | 'markets'
@@ -130,6 +131,7 @@ export const nav: NavItem[] = [
   { id: 'about', label: 'About' },
   { id: 'work', label: 'Work' },
   { id: 'projects', label: 'Projects' },
+  { id: 'tools', label: 'Tools' },
   { id: 'education', label: 'Education' },
   { id: 'ideas', label: 'Ideas' },
   { id: 'markets', label: 'Markets' },
@@ -250,6 +252,21 @@ export const education = {
     title: 'The dream 🎯',
     body: 'A PhD in fintech at the UCL Institute of Finance & Technology (IFT).',
   },
+};
+
+export const tools = {
+  kicker: 'Tools',
+  title: 'Small tools I built',
+  intro: 'Little web tools you can open and use right away. More coming.',
+  items: [
+    {
+      name: 'World Clock',
+      emoji: '🌍',
+      href: '/tools/worldclock/',
+      blurb: 'A live day and night map of the Earth. Point anywhere to see the nearest city or town and its local time.',
+      tags: ['Live', 'Map', '34,000 places'],
+    },
+  ],
 };
 
 export const ideas = {

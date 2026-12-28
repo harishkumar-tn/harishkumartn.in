@@ -9,6 +9,7 @@ export const sectionComponents: Record<Exclude<SectionId, 'home'>, ComponentType
   about: lazy(() => import('./About').then((m) => ({ default: m.About }))),
   work: lazy(() => import('./Work').then((m) => ({ default: m.Work }))),
   projects: lazy(() => import('./Projects').then((m) => ({ default: m.Projects }))),
+  tools: lazy(() => import('./Tools').then((m) => ({ default: m.Tools }))),
   education: lazy(() => import('./Education').then((m) => ({ default: m.Education }))),
   ideas: lazy(() => import('./Ideas').then((m) => ({ default: m.Ideas }))),
   markets: lazy(() => import('./Markets').then((m) => ({ default: m.Markets }))),
