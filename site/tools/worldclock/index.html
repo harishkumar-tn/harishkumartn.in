@@ -8,8 +8,9 @@
 <meta name="theme-color" content="#020814">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#020814;overflow:hidden;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif}
-canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+html,body{height:100%;touch-action:none;overscroll-behavior:none;background:#020814;overflow:hidden;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:grab}
+body.drag canvas{cursor:grabbing}
 #panel{position:fixed;left:28px;top:24px;text-shadow:0 2px 12px rgba(0,0,0,.7);pointer-events:none;transition:opacity .6s}
 #t{font-size:clamp(40px,6vw,84px);font-weight:200;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
 #t small{font-size:.38em;font-weight:400;opacity:.75;margin-left:6px}
@@ -41,12 +42,14 @@ body.idle #help,body.idle #home{opacity:0}
 <a id="home" href="/#tools">← Tools</a>
 <button id="help" title="Use as wallpaper">?</button>
 <div id="guide">
+ <h3>Using the map</h3>
+ <p>Point (or tap) anywhere to see the nearest town and its time. Drag left or right (or swipe on a phone) to scroll around the world.</p>
  <h3>Use this as your wallpaper</h3>
  <p>The sun, moon, day and night line and every city's time update live. Nothing to install on the page itself.</p>
  <h4>WINDOWS</h4>
- <ol><li>Install <b>Lively Wallpaper</b> (free, Microsoft Store).</li><li>Click <b>+ Add Wallpaper</b>, paste <code>https://harishkumartn.in/clock/</code> and press the arrow.</li><li>Set it as the wallpaper.</li></ol>
+ <ol><li>Install <b>Lively Wallpaper</b> (free, Microsoft Store).</li><li>Click <b>+ Add Wallpaper</b>, paste <code>https://harishkumartn.in/tools/worldclock/</code> and press the arrow.</li><li>Set it as the wallpaper.</li></ol>
  <h4>MAC</h4>
- <ol><li>Install <b>Plash</b> (free, Mac App Store).</li><li>Add website: <code>https://harishkumartn.in/clock/</code></li></ol>
+ <ol><li>Install <b>Plash</b> (free, Mac App Store).</li><li>Add website: <code>https://harishkumartn.in/tools/worldclock/</code></li></ol>
  <h4>ANY SCREEN OR TV</h4>
  <p>Open the link and press <b>F</b> for full screen.</p>
  <h4>OPTIONS</h4>
@@ -58,7 +61,7 @@ body.idle #help,body.idle #home{opacity:0}
 const DAY='https://cdn.jsdelivr.net/npm/three-globe@2/example/img/earth-blue-marble.jpg';
 const NIGHT='https://cdn.jsdelivr.net/npm/three-globe@2/example/img/earth-night.jpg';
 const P=new URLSearchParams(location.search);
-const C0=isFinite(+P.get('c'))&&P.get('c')!==null?+P.get('c'):20;
+let C0=isFinite(+P.get('c'))&&P.get('c')!==null?+P.get('c'):20;
 if(P.get('ui')==='0')document.getElementById('panel').style.display='none';
 const rad=Math.PI/180,deg=180/Math.PI;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -208,9 +211,16 @@ function showTip(){if(!mouse||ready<2){tip.style.display='none';return}const g=p
  tip.innerHTML=html;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;let x=mouse.x+16,y=mouse.y+16;if(x+w>W-8)x=mouse.x-w-16;if(y+h>H-8)y=mouse.y-h-16;tip.style.transform=`translate(${Math.max(8,x)}px,${Math.max(8,y)}px)`}
 function onUI(el){return el&&el.closest&&el.closest('#help,#guide,#home')}
 function track(x,y,el){if(onUI(el)){mouse=null;tip.style.display='none';return}mouse={x,y};window.HOVER=1;showTip()}
-addEventListener('pointermove',e=>track(e.clientX,e.clientY,e.target),{passive:true});
-addEventListener('pointerdown',e=>track(e.clientX,e.clientY,e.target),{passive:true});
-addEventListener('touchmove',e=>{const q=e.touches[0];if(q)track(q.clientX,q.clientY,e.target)},{passive:true});
+let drag=null,raf=0;
+function redraw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw(false)})}
+addEventListener('pointerdown',e=>{if(onUI(e.target))return;drag={x:e.clientX,c:C0,moved:false,id:e.pointerId,touch:e.pointerType!=='mouse'};if(!drag.touch)track(e.clientX,e.clientY,e.target)});
+addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){const dx=e.clientX-drag.x;if(!drag.moved&&Math.abs(dx)>6){drag.moved=true;document.body.classList.add('drag');mouse=null;tip.style.display='none'}
+ if(drag.moved){C0=norm(drag.c-dx/mapW*360);redraw();return}}
+ if(e.pointerType==='mouse'||!drag)track(e.clientX,e.clientY,e.target)},{passive:true});
+function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;document.body.classList.remove('drag');
+ if(!d.moved)track(e.clientX,e.clientY,e.target);else if(e.pointerType==='mouse')track(e.clientX,e.clientY,e.target);wake()}
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+addEventListener('pointermove',wake,{passive:true});
 document.documentElement.addEventListener('mouseleave',()=>{mouse=null;window.HOVER=0;tip.style.display='none'});
 setInterval(()=>{if(mouse)showTip()},1000);
 setTimeout(loadPlaces,1500);
