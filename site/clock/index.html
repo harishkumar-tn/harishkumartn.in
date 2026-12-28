@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>World Clock · Harish Kumar T N</title>
+<title>World Clock</title>
 <meta name="description" content="A live world clock wallpaper: day and night, the sun and moon in real time and what each city is doing right now.">
 <meta name="theme-color" content="#020814">
 <style>
@@ -14,6 +14,12 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #t{font-size:clamp(40px,6vw,84px);font-weight:200;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
 #t small{font-size:.38em;font-weight:400;opacity:.75;margin-left:6px}
 #dt{font-size:clamp(14px,1.4vw,20px);opacity:.85;margin-top:6px}
+#name{font-size:12px;font-weight:600;letter-spacing:.32em;opacity:.8;margin-bottom:8px}
+#tip{position:fixed;left:0;top:0;pointer-events:none;background:rgba(6,14,30,.86);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.35;white-space:nowrap;backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(0,0,0,.45);display:none;z-index:5}
+#tip b{font-size:14px}
+#tip .tm{font-size:20px;font-weight:300;font-variant-numeric:tabular-nums;margin-top:2px}
+#tip .sm{font-size:11px;opacity:.6;margin-top:2px}
+body.idle #tip{display:none!important}
 #utc{font-size:12px;opacity:.55;margin-top:4px;letter-spacing:.06em}
 #help{position:fixed;right:18px;bottom:18px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:16px;cursor:pointer;backdrop-filter:blur(6px);transition:opacity .6s}
 #guide{position:fixed;right:18px;bottom:62px;width:min(380px,calc(100vw - 36px));background:rgba(6,14,30,.92);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:18px 20px;font-size:13.5px;line-height:1.5;display:none;backdrop-filter:blur(10px)}
@@ -29,7 +35,8 @@ body.idle #help{opacity:0}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="panel"><div id="t"></div><div id="dt"></div><div id="utc"></div></div>
+<div id="panel"><div id="name">WORLD CLOCK</div><div id="t"></div><div id="dt"></div><div id="utc"></div></div>
+<div id="tip"></div>
 <button id="help" title="Use as wallpaper">?</button>
 <div id="guide">
  <h3>Use this as your wallpaper</h3>
@@ -42,6 +49,8 @@ body.idle #help{opacity:0}
  <p>Open the link and press <b>F</b> for full screen.</p>
  <h4>OPTIONS</h4>
  <p><code>?c=80</code> centres the map on a longitude (80 = India). <code>?ui=0</code> hides the big clock.</p>
+ <h4>HOVER</h4>
+ <p>Point anywhere on the map to see the nearest city or town and its local time. Place data from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0).</p>
 </div>
 <script>
 const DAY='https://cdn.jsdelivr.net/npm/three-globe@2/example/img/earth-blue-marble.jpg';
@@ -169,6 +178,37 @@ document.addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F'){document.fu
 document.getElementById('help').onclick=()=>document.getElementById('guide').classList.toggle('on');
 let idleT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!document.getElementById('guide').classList.contains('on'))document.body.classList.add('idle')},3000)}
 ['mousemove','touchstart','keydown'].forEach(e=>addEventListener(e,wake));wake();
+
+// Hover: nearest city or town and its local time
+const tip=document.getElementById('tip');let PL=null,PLload=null,grid=null,mouse=null;
+const CN=(()=>{try{return new Intl.DisplayNames(['en'],{type:'region'})}catch(e){return null}})();
+function loadPlaces(){if(PLload)return PLload;PLload=fetch('places.json').then(r=>r.json()).then(d=>{const n=d.n.split('|'),N=n.length;grid=new Map();
+ for(let i=0;i<N;i++){const la=d.p[i*3]/100,lo=d.p[i*3+1]/100,k=Math.floor(la+90)*360+Math.floor(lo+180);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(i)}
+ PL={n,cc:d.cc,p:d.p,tz:d.tz};if(mouse)showTip()}).catch(()=>{PLload=null});return PLload}
+function km(a,b,c,d2){const x=(d2-b)*rad*Math.cos((a+c)/2*rad),y=(c-a)*rad;return Math.sqrt(x*x+y*y)*6371}
+function nearest(lat,lon){let best=-1,bd=1e9;for(let r=0;r<=8;r++){
+ for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;const la=Math.floor(lat+90)+i;if(la<0||la>179)continue;
+  const lo=((Math.floor(lon+180)+j)%360+360)%360,a=grid.get(la*360+lo);if(!a)continue;
+  for(const q of a){const d=km(lat,lon,PL.p[q*3]/100,PL.p[q*3+1]/100);if(d<bd){bd=d;best=q}}}
+ if(best>=0&&bd<r*80)break}return best<0?null:{i:best,d:bd}}
+function pt(x,y){const lat=90-(y-oy)/mapH*180;if(lat>90||lat<-90)return null;return{lat,lon:norm(C0+(x-W/2)/mapW*360)}}
+function tfmt(t,tz){const o={hour:'numeric',minute:'2-digit',hour12:true,weekday:'short'};if(tz)o.timeZone=tz;return new Date(t).toLocaleString('en-US',o)}
+function hourIn(t,tz){return +new Intl.DateTimeFormat('en-US',{hour:'numeric',hourCycle:'h23',timeZone:tz}).format(new Date(t))}
+function showTip(){if(!mouse||ready<2){tip.style.display='none';return}const g=pt(mouse.x,mouse.y);if(!g){tip.style.display='none';return}
+ const t=Date.now(),isDay=cosZ(g.lat,g.lon,sunP||sun(t))>-0.0145;let html;
+ const ll=`${Math.abs(g.lat).toFixed(1)}°${g.lat>=0?'N':'S'}, ${Math.abs(g.lon).toFixed(1)}°${g.lon>=0?'E':'W'}`;
+ if(!PL){loadPlaces();const off=Math.round(g.lon/15);html=`<b>Loading places…</b><div class="tm">${tfmt(t+off*3600e3,'UTC')}</div><div class="sm">${ll}</div>`}
+ else{const r=nearest(g.lat,g.lon);
+  if(r&&r.d<=600){const i=r.i,tz=PL.tz[PL.p[i*3+2]],c=PL.cc.substr(i*2,2);let cn=c;try{cn=CN?CN.of(c):c}catch(e){}
+   const h=hourIn(t,tz),act=doing(h);const near=r.d>40?`<div class="sm">about ${Math.round(r.d/10)*10} km away</div>`:'';
+   html=`<b>${r.d>40?'Near ':''}${PL.n[i]}</b>, ${cn}<div class="tm">${tfmt(t,tz)}</div>${act?`<div class="sm" style="opacity:.8">${act}</div>`:''}${near}<div class="sm">${isDay?'☀ Day':'☾ Night'} · ${ll}</div>`}
+  else{const off=Math.round(g.lon/15);html=`<b>Open sea / remote</b><div class="tm">${tfmt(t+off*3600e3,'UTC')}</div><div class="sm">Nautical time UTC${off>=0?'+':''}${off} · ${isDay?'☀ Day':'☾ Night'} · ${ll}</div>`}}
+ tip.innerHTML=html;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;let x=mouse.x+16,y=mouse.y+16;if(x+w>W-8)x=mouse.x-w-16;if(y+h>H-8)y=mouse.y-h-16;tip.style.transform=`translate(${Math.max(8,x)}px,${Math.max(8,y)}px)`}
+cv.addEventListener('mousemove',e=>{mouse={x:e.clientX,y:e.clientY};showTip()});
+cv.addEventListener('mouseleave',()=>{mouse=null;tip.style.display='none'});
+cv.addEventListener('touchstart',e=>{const q=e.touches[0];mouse={x:q.clientX,y:q.clientY};showTip()},{passive:true});
+setInterval(()=>{if(mouse)showTip()},1000);
+setTimeout(loadPlaces,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)});
 </script>
 </body>
