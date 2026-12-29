@@ -1,0 +1,1 @@
+import{h as e,s as t}from"./styles-DWhNuHHn.js";import{r as n}from"./Section-BJOUfLlW.js";import{t as r}from"./EntryList-LtJCietP.js";var i=e();function a(){return(0,i.jsx)(n,{id:`ideas`,kicker:t.kicker,title:t.title,intro:t.intro,children:(0,i.jsx)(r,{entries:t.entries})})}export{a as Ideas};
